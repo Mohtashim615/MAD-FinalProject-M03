@@ -1,0 +1,498 @@
+Darzi Manager: Tailor Shop App
+Development Process Document · Mobile Application Development (Flutter and Dart) · M. Mohtashim Mansoor
+1. Project Overview
+Problem. Local tailor shops in Pakistan still keep customer measurements, orders and cloth estimates in paper registers. Registers get lost, a customer’s measurements are hard to find, delivery dates are forgotten, and cloth needed per suit is guessed.
+Solution. Darzi Manager is an offline Flutter app for a tailor shop. It stores customers and their measurements, calculates cloth and the bill, and tracks every order from Pending to Ready to Delivered.
+Target user. One tailor or shop owner on one Android phone. No internet, no login, no server.
+Goal. A simple, fast, practical app that solves a real problem for a local shop, built with plain Flutter and a local database.
+2. Requirements
+Functional requirements
+1.  Add, edit, delete and search customers (name, phone).
+2.  Save a full measurement profile for each customer.
+3.  Cloth calculator: garment type, quantity, size, rate per meter gives total meters and cloth cost.
+4.  Create an order for a customer from the calculator result, with stitching charge, advance and delivery date.
+5.  Show total bill, advance paid and remaining balance automatically.
+6.  Order status flow: Pending, Ready, Delivered.
+7.  Dashboard showing orders due today, pending count and ready for pickup.
+8.  Settings to edit default cloth per garment and default stitching rates.
+9.  View all past orders of a customer.
+Non-functional requirements
+• Works fully offline (local SQLite storage).
+• Simple UI with large buttons and clear labels, usable by a non-technical shopkeeper.
+• Fast: lists load instantly for a few thousand records.
+• Data survives app restarts and phone reboots.
+Out of scope (to keep the project finishable)
+Cloud sync, multi-user login, SMS or WhatsApp sending, printing receipts, images of designs.
+3. Screens and Navigation
+The app uses a bottom navigation bar with four tabs, plus push screens for forms and details.
+#	Screen	Purpose
+1	Home (tab)	Dashboard: due today, pending, ready counts, quick actions
+2	Calculator (tab)	Cloth meters and cost, with Save as Order button
+3	Customers (tab)	Searchable customer list, add button
+4	Orders (tab)	Tabs for Pending, Ready, Delivered
+5	Customer Form	Add or edit customer and measurements
+6	Customer Detail	Measurements and order history
+7	New Order	Customer, garment, cloth, charges, advance, delivery date
+8	Settings	Default cloth per garment and stitching rates
+Main flow. Customers, add customer with measurements, Calculator, Save as Order, Orders, mark Ready, mark Delivered.
+4. Data Design (SQLite)
+Table: customers
+Column	Type	Notes
+id	INTEGER PK AUTOINCREMENT	
+name	TEXT NOT NULL	
+phone	TEXT	
+chest, waist, shoulder, sleeve, neck	REAL	inches
+shirt_length, trouser_length, trouser_waist	REAL	inches
+Table: orders
+Column	Type	Notes
+id	INTEGER PK AUTOINCREMENT	
+customer_id	INTEGER	FK to customers.id
+garment	TEXT	e.g. Shalwar Kameez
+quantity	INTEGER	number of pieces
+cloth_meters	REAL	total meters
+rate_per_meter	REAL	PKR
+stitching_charge	REAL	total stitching for the order
+advance	REAL	paid in advance
+delivery_date	TEXT	yyyy-MM-dd
+status	TEXT	Pending, Ready or Delivered
+Table: settings
+Column	Type	Notes
+key	TEXT PK	e.g. cloth_Shalwar Kameez, stitch_Shalwar Kameez
+value	REAL	
+One order holds one garment type with a quantity. A customer who wants a suit and a waistcoat gets two orders. This keeps the logic and screens simple.
+5. Business Logic
+• Total meters = (cloth per piece + extra for large size) x quantity
+• Cloth cost = total meters x rate per meter
+• Total bill = cloth cost + stitching charge
+• Balance = total bill - advance
+• Due today = delivery_date equals today and status is not Delivered
+Default values (all editable in Settings)
+These are typical starting values. Check them with a real tailor and adjust.
+Garment	Cloth per piece (m)	Stitching (PKR)
+Shalwar Kameez	5.0	2000
+Kurta	2.5	1500
+Waistcoat	1.5	1800
+Pant	1.5	1200
+Shirt	2.0	1000
+3-Piece Suit	3.5	8000
+Extra cloth for a large size: 0.25 m per piece.
+6. Tech Stack
+• Framework: Flutter (Dart), Material 3
+• Storage: sqflite (SQLite)
+• State: plain StatefulWidget with setState, no extra state package
+• Navigation: Navigator.push and BottomNavigationBar
+• Packages: sqflite, path, intl (date formatting)
+• IDE: VS Code or Android Studio, Android emulator or a real phone
+The goal is zero unnecessary dependencies: three packages total.
+7. Environment Setup
+1.  Install the Flutter SDK and add it to PATH.
+2.  Install Android Studio (for the SDK and emulator) and accept licenses: flutter doctor --android-licenses
+3.  Run flutter doctor and fix anything marked red.
+4.  Create the project: flutter create darzi_manager
+5.  Add dependencies in pubspec.yaml:
+dependencies:
+  flutter:
+    sdk: flutter
+  sqflite: ^2.3.0
+  path: ^1.9.0
+  intl: ^0.19.0
+6.  Run flutter pub get, then flutter run.
+8. Project Structure
+lib/
+  main.dart
+  models/
+    customer.dart
+    order_model.dart
+  db/
+    database_helper.dart
+  logic/
+    cloth_calc.dart
+  screens/
+    home_shell.dart        (bottom navigation)
+    home_screen.dart
+    calculator_screen.dart
+    customers_screen.dart
+    customer_form_screen.dart
+    customer_detail_screen.dart
+    new_order_screen.dart
+    orders_screen.dart
+    settings_screen.dart
+  widgets/
+    stat_card.dart
+    order_tile.dart
+9. Step-by-Step Development Process
+Phase 1: Planning (Day 1)
+• Finalize features and screens (sections 2 and 3).
+• Sketch each screen on paper.
+• Decide the data tables (section 4).
+• Deliverable: this document and screen sketches.
+Phase 2: Project setup (Day 1)
+• Create the Flutter project, add packages, create the folder structure.
+• Set a theme in main.dart (one seed color, Material 3).
+• Deliverable: app runs with an empty home screen.
+Phase 3: Cloth calculator (Day 2)
+• Build ClothCalc logic and the calculator screen with a garment dropdown, quantity field, size switch, rate field and a result card.
+• No database needed yet; use the default values from section 5.
+• Deliverable: working calculator, tested with a few examples by hand.
+Phase 4: Database and models (Day 2 to 3)
+• Write Customer and OrderModel classes with toMap and fromMap.
+• Write DatabaseHelper with table creation and CRUD methods.
+• Deliverable: insert and read a test customer from a button, confirmed in the console.
+Phase 5: Customers module (Day 3 to 4)
+• Customers list with search, Customer Form (add and edit), Customer Detail, delete with confirmation.
+• Validate: name required, phone digits only, measurements numeric.
+• Deliverable: full customer management working offline.
+Phase 6: Orders module (Day 4 to 5)
+• New Order screen: pick customer, garment, quantity, size, rate, stitching, advance, delivery date picker.
+• Show live total and balance as the user types.
+• Orders screen with Pending, Ready and Delivered tabs; change status from the order tile.
+• Link the calculator’s Save as Order button to New Order with values prefilled.
+• Deliverable: an order can be created and moved through all statuses.
+Phase 7: Dashboard and settings (Day 5 to 6)
+• Home screen cards: Due Today, Pending, Ready for Pickup (database count queries).
+• Settings screen to edit default cloth and stitching values, stored in the settings table.
+• Calculator and New Order read defaults from settings.
+• Deliverable: all 8 screens complete.
+Phase 8: Testing and polish (Day 6 to 7)
+• Run the testing checklist (section 11).
+• Add empty-state messages (for example, No customers yet), loading indicators and error snackbars.
+• Set the app name and icon.
+• Deliverable: stable build.
+Phase 9: Build and submission (Day 7)
+• Build the APK (section 12), install on a real phone and test again.
+• Prepare the demo and viva answers (section 13).
+10. Key Code
+models/customer.dart
+class Customer {
+  int? id;
+  String name;
+  String phone;
+  double chest, waist, shoulder, sleeve, neck;
+  double shirtLength, trouserLength, trouserWaist;
+
+  Customer({
+    this.id,
+    required this.name,
+    this.phone = '',
+    this.chest = 0,
+    this.waist = 0,
+    this.shoulder = 0,
+    this.sleeve = 0,
+    this.neck = 0,
+    this.shirtLength = 0,
+    this.trouserLength = 0,
+    this.trouserWaist = 0,
+  });
+
+  Map<String, dynamic> toMap() => {
+        'id': id,
+        'name': name,
+        'phone': phone,
+        'chest': chest,
+        'waist': waist,
+        'shoulder': shoulder,
+        'sleeve': sleeve,
+        'neck': neck,
+        'shirt_length': shirtLength,
+        'trouser_length': trouserLength,
+        'trouser_waist': trouserWaist,
+      };
+
+  factory Customer.fromMap(Map<String, dynamic> m) => Customer(
+        id: m['id'],
+        name: m['name'],
+        phone: m['phone'] ?? '',
+        chest: m['chest'],
+        waist: m['waist'],
+        shoulder: m['shoulder'],
+        sleeve: m['sleeve'],
+        neck: m['neck'],
+        shirtLength: m['shirt_length'],
+        trouserLength: m['trouser_length'],
+        trouserWaist: m['trouser_waist'],
+      );
+}
+models/order_model.dart
+class OrderModel {
+  int? id;
+  int customerId;
+  String garment;
+  int quantity;
+  double clothMeters, ratePerMeter, stitchingCharge, advance;
+  String deliveryDate; // yyyy-MM-dd
+  String status; // Pending, Ready, Delivered
+
+  OrderModel({
+    this.id,
+    required this.customerId,
+    required this.garment,
+    required this.quantity,
+    required this.clothMeters,
+    required this.ratePerMeter,
+    required this.stitchingCharge,
+    this.advance = 0,
+    required this.deliveryDate,
+    this.status = 'Pending',
+  });
+
+  double get clothCost => clothMeters * ratePerMeter;
+  double get total => clothCost + stitchingCharge;
+  double get balance => total - advance;
+
+  Map<String, dynamic> toMap() => {
+        'id': id,
+        'customer_id': customerId,
+        'garment': garment,
+        'quantity': quantity,
+        'cloth_meters': clothMeters,
+        'rate_per_meter': ratePerMeter,
+        'stitching_charge': stitchingCharge,
+        'advance': advance,
+        'delivery_date': deliveryDate,
+        'status': status,
+      };
+
+  factory OrderModel.fromMap(Map<String, dynamic> m) => OrderModel(
+        id: m['id'],
+        customerId: m['customer_id'],
+        garment: m['garment'],
+        quantity: m['quantity'],
+        clothMeters: m['cloth_meters'],
+        ratePerMeter: m['rate_per_meter'],
+        stitchingCharge: m['stitching_charge'],
+        advance: m['advance'],
+        deliveryDate: m['delivery_date'],
+        status: m['status'],
+      );
+}
+logic/cloth_calc.dart
+class ClothCalc {
+  static const double largeExtra = 0.25;
+
+  static double totalMeters(double perPiece, int qty, {bool large = false}) {
+    return (perPiece + (large ? largeExtra : 0)) * qty;
+  }
+
+  static double clothCost(double meters, double rate) => meters * rate;
+}
+db/database_helper.dart
+import 'package:path/path.dart';
+import 'package:sqflite/sqflite.dart';
+import '../models/customer.dart';
+import '../models/order_model.dart';
+
+class DatabaseHelper {
+  static final DatabaseHelper instance = DatabaseHelper._();
+  DatabaseHelper._();
+  static Database? _db;
+
+  Future<Database> get db async => _db ??= await _open();
+
+  Future<Database> _open() async {
+    final path = join(await getDatabasesPath(), 'darzi.db');
+    return openDatabase(path, version: 1, onCreate: (d, v) async {
+      await d.execute('''CREATE TABLE customers(
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        name TEXT NOT NULL, phone TEXT,
+        chest REAL, waist REAL, shoulder REAL, sleeve REAL, neck REAL,
+        shirt_length REAL, trouser_length REAL, trouser_waist REAL)''');
+      await d.execute('''CREATE TABLE orders(
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        customer_id INTEGER, garment TEXT, quantity INTEGER,
+        cloth_meters REAL, rate_per_meter REAL,
+        stitching_charge REAL, advance REAL,
+        delivery_date TEXT, status TEXT DEFAULT 'Pending')''');
+      await d.execute('''CREATE TABLE settings(
+        key TEXT PRIMARY KEY, value REAL)''');
+    });
+  }
+
+  // Customers
+  Future<int> insertCustomer(Customer c) async =>
+      (await db).insert('customers', c.toMap());
+
+  Future<int> updateCustomer(Customer c) async => (await db)
+      .update('customers', c.toMap(), where: 'id = ?', whereArgs: [c.id]);
+
+  Future<int> deleteCustomer(int id) async =>
+      (await db).delete('customers', where: 'id = ?', whereArgs: [id]);
+
+  Future<List<Customer>> getCustomers([String q = '']) async {
+    final rows = await (await db).query('customers',
+        where: 'name LIKE ? OR phone LIKE ?',
+        whereArgs: ['%$q%', '%$q%'],
+        orderBy: 'name');
+    return rows.map(Customer.fromMap).toList();
+  }
+
+  // Orders
+  Future<int> insertOrder(OrderModel o) async =>
+      (await db).insert('orders', o.toMap());
+
+  Future<List<OrderModel>> getOrders({String? status, int? customerId}) async {
+    final where = <String>[];
+    final args = <Object>[];
+    if (status != null) { where.add('status = ?'); args.add(status); }
+    if (customerId != null) { where.add('customer_id = ?'); args.add(customerId); }
+    final rows = await (await db).query('orders',
+        where: where.isEmpty ? null : where.join(' AND '),
+        whereArgs: args,
+        orderBy: 'delivery_date');
+    return rows.map(OrderModel.fromMap).toList();
+  }
+
+  Future<int> updateStatus(int id, String status) async => (await db)
+      .update('orders', {'status': status}, where: 'id = ?', whereArgs: [id]);
+
+  Future<int> countOrders(String status) async {
+    final r = await (await db).rawQuery(
+        'SELECT COUNT(*) c FROM orders WHERE status = ?', [status]);
+    return r.first['c'] as int;
+  }
+
+  Future<int> countDueToday(String today) async {
+    final r = await (await db).rawQuery(
+        'SELECT COUNT(*) c FROM orders WHERE delivery_date = ? AND status != ?',
+        [today, 'Delivered']);
+    return r.first['c'] as int;
+  }
+
+  // Settings
+  Future<double?> getSetting(String key) async {
+    final r = await (await db)
+        .query('settings', where: 'key = ?', whereArgs: [key]);
+    return r.isEmpty ? null : r.first['value'] as double;
+  }
+
+  Future<void> setSetting(String key, double value) async {
+    await (await db).insert('settings', {'key': key, 'value': value},
+        conflictAlgorithm: ConflictAlgorithm.replace);
+  }
+}
+main.dart and bottom navigation
+import 'package:flutter/material.dart';
+import 'screens/home_shell.dart';
+
+void main() => runApp(const DarziApp());
+
+class DarziApp extends StatelessWidget {
+  const DarziApp({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      title: 'Darzi Manager',
+      debugShowCheckedModeBanner: false,
+      theme: ThemeData(
+        useMaterial3: true,
+        colorSchemeSeed: const Color(0xFF8B1E3F),
+      ),
+      home: const HomeShell(),
+    );
+  }
+}
+// screens/home_shell.dart
+class HomeShell extends StatefulWidget {
+  const HomeShell({super.key});
+  @override
+  State<HomeShell> createState() => _HomeShellState();
+}
+
+class _HomeShellState extends State<HomeShell> {
+  int _index = 0;
+  final _pages = const [
+    HomeScreen(),
+    CalculatorScreen(),
+    CustomersScreen(),
+    OrdersScreen(),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: IndexedStack(index: _index, children: _pages),
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: _index,
+        onDestinationSelected: (i) => setState(() => _index = i),
+        destinations: const [
+          NavigationDestination(icon: Icon(Icons.home), label: 'Home'),
+          NavigationDestination(icon: Icon(Icons.calculate), label: 'Calculator'),
+          NavigationDestination(icon: Icon(Icons.people), label: 'Customers'),
+          NavigationDestination(icon: Icon(Icons.checklist), label: 'Orders'),
+        ],
+      ),
+    );
+  }
+}
+Calculator screen logic (core of the state class)
+String garment = 'Shalwar Kameez';
+int qty = 1;
+bool large = false;
+final rateCtrl = TextEditingController();
+final perPiece = {
+  'Shalwar Kameez': 5.0, 'Kurta': 2.5, 'Waistcoat': 1.5,
+  'Pant': 1.5, 'Shirt': 2.0, '3-Piece Suit': 3.5,
+};
+
+double get meters =>
+    ClothCalc.totalMeters(perPiece[garment]!, qty, large: large);
+double get cost =>
+    ClothCalc.clothCost(meters, double.tryParse(rateCtrl.text) ?? 0);
+
+// In build(): DropdownButtonFormField for garment, quantity +/- buttons,
+// SwitchListTile for large size, TextField for rate (onChanged: setState),
+// and a Card showing '${meters.toStringAsFixed(2)} m' and 'Rs ${cost.toStringAsFixed(0)}'.
+Dashboard counts (home screen)
+Future<void> _load() async {
+  final today = DateFormat('yyyy-MM-dd').format(DateTime.now());
+  final db = DatabaseHelper.instance;
+  final d = await db.countDueToday(today);
+  final p = await db.countOrders('Pending');
+  final r = await db.countOrders('Ready');
+  setState(() { due = d; pending = p; ready = r; });
+}
+Call _load() in initState and again after returning from any push screen (await Navigator.push(...) then _load()).
+11. Testing Checklist
+Calculator
+• 1 Shalwar Kameez at Rs 800 per meter gives 5.00 m and Rs 4000.
+• Large size adds 0.25 m per piece.
+• Empty or zero rate shows Rs 0 and does not crash.
+Customers
+• Add with only a name: allowed. Add with an empty name: blocked.
+• Edit saves changes; delete asks for confirmation.
+• Search finds by partial name and partial phone.
+Orders
+• Balance equals total minus advance; advance above total is blocked or warned.
+• Delivery date cannot be in the past.
+• Status moves Pending, Ready, Delivered and the order appears in the right tab.
+• Due Today count matches the orders list.
+General
+• Close and reopen the app: data is still there.
+• Rotate the screen and check no overflow errors.
+• Test with a long customer name and with an empty database (empty-state messages).
+• Test on a real phone, not only the emulator.
+12. Build and Run
+• Debug on device: enable USB debugging, connect the phone, run flutter run.
+• Release APK: flutter build apk --release
+• Output: build/app/outputs/flutter-apk/app-release.apk
+• Change the app label in android/app/src/main/AndroidManifest.xml (android:label).
+• Change the app icon by replacing the files in the android/app/src/main/res/mipmap-* folders (or use the flutter_launcher_icons package).
+13. Demo and Viva Preparation
+Demo order (about 5 minutes). Dashboard, add a customer with measurements, use the calculator, save as order, show the order in Pending, mark Ready, mark Delivered, show the dashboard counts changing, close and reopen the app to show saved data.
+Likely questions and short answers
+• Why Flutter? One codebase, fast UI, hot reload, good widget system.
+• Stateless vs Stateful widget? Stateless never changes after build; Stateful holds state and rebuilds with setState (for example, the calculator result).
+• Why SQLite? Offline, built into the phone, structured data with relations (customer to orders).
+• Why no state management package? The app is small and setState with a database is enough; adding Provider would be over-engineering here.
+• How is the widget tree structured? MaterialApp, Scaffold with NavigationBar, then each screen’s Column, Card and ListView widgets.
+• How do you handle async work? Database methods return Futures and screens use async and await, then call setState.
+• What is the real-life value? Replaces the paper register, prevents lost measurements and missed deliveries, and gives instant cloth and bill estimates.
+14. Future Improvements
+• Share a receipt as text through WhatsApp.
+• Daily earnings and monthly report.
+• Backup and restore the database file.
+• Urdu language support.
+• Multiple garments in a single order.
+• Photo of the cloth or design reference.
+15. Summary
+Darzi Manager takes the original single-screen cloth calculator and grows it into a complete shop tool with customers, measurements, orders and a dashboard, using only Flutter, SQLite and three packages. Build it in the phase order of section 9, test each phase before starting the next, and keep the scope as written.
